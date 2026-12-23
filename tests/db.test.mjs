@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { startDb, sampleKv } from "./db.mjs";
@@ -137,4 +138,17 @@ test("Watcher-PIN sperrt nach 5 Fehlversuchen", async () => {
   for (let i = 0; i < 5; i++) await rpc("watcher_change", { token: w, pin: "1", action: "lock", target: "alt1", vals: { on: true } });
   assert.match((await rpc("watcher_change", { token: w, pin: "246810", action: "lock", target: "alt1", vals: { on: true } })).error, /15 Minuten/);
   assert.equal((await rpc("watcher_read", { token: "x", what: "log" })).auth, true);
+});
+
+test("Watcher zurücksetzen: alter Zugang weg, neuer Code gilt, Daten bleiben", async () => {
+  const members = (await one("select count(*)::int n from wgl.members")).n;
+  const logs = (await one("select count(*)::int n from watcher.log")).n;
+  await db.exec("alter table watcher.setup drop column code"); // auch eine beschädigte Tabelle wird repariert
+  const sql = readFileSync(new URL("../supabase/watcher-zuruecksetzen.sql", import.meta.url), "utf8");
+  const code = (await db.exec(sql)).at(-1).rows[0].Einrichtungscode;
+  assert.equal((await rpc("watcher_read", { token: w, what: "log" })).auth, true);
+  assert.match((await rpc("watcher_login", { name: "vic", password: "ein-langes-passwort" })).error, /stimmt nicht/);
+  assert.equal((await one("select count(*)::int n from wgl.members")).n, members);
+  assert.equal((await one("select count(*)::int n from watcher.log")).n, logs + 1);
+  assert.ok((await rpc("watcher_setup", { code, name: "Neu", password: "noch-ein-passwort", pin: "135790" })).token);
 });
