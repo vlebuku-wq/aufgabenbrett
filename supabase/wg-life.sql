@@ -5,7 +5,7 @@
 
 create extension if not exists pgcrypto with schema extensions;
 
-create schema if not exists core;     -- Personen, gemeinsam für alle Apps
+create schema if not exists core;     -- Personen und Anmeldungen
 create schema if not exists wgl;      -- WG-Life
 create schema if not exists watcher;  -- Watcher
 revoke all on schema core, wgl, watcher from public, anon, authenticated;
