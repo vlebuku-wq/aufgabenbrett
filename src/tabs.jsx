@@ -499,7 +499,7 @@ export function TasksTab({ app }) {
     <>
       <RequestsPanel app={app} />
       <Row gap={8} style={{ marginBottom: 20 }}>
-        <ToggleButton active={viewMode === "board"} onClick={() => setViewMode("board")}><ClipboardList size={14} /> Brett</ToggleButton>
+        <ToggleButton active={viewMode === "board"} onClick={() => setViewMode("board")}><ClipboardList size={14} /> Alle</ToggleButton>
         {!app.readOnly && <ToggleButton active={viewMode === "mine"} onClick={() => setViewMode("mine")}><UserRound size={14} /> Meine ({mineOpen})</ToggleButton>}
         <ToggleButton active={viewMode === "person"} onClick={() => setViewMode("person")}><Users size={14} /> Pro Person</ToggleButton>
         {app.can("tasks") && (<Btn kind="light" style={{ marginLeft: "auto" }} onClick={() => setModal({ type: "taskForm", id: null })}><Plus size={15} /> Aufgabe hinzufügen</Btn>)}

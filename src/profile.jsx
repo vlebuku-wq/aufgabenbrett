@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
-import { Camera, Check, Copy, LogOut, Trophy, ChevronRight, RefreshCw, Settings, BadgeCheck } from "lucide-react";
+import { Camera, Check, Copy, LogOut, Trophy, RefreshCw, Settings, BadgeCheck } from "lucide-react";
 import { Avatar, Btn, Col, Field, Row, Switch, ArmButton, inputStyle, badgeStyle } from "./ui.jsx";
 import { PERMS, canDo, fmtDateTime } from "./logic.js";
 import { SCALES, scoreboard, topTasks, valueText } from "./points.js";
@@ -33,7 +33,7 @@ const Card = ({ title, icon, children }) => (
 );
 
 export function ProfileTab({ app, member }) {
-  const { me, data, openProfile } = app;
+  const { me, openProfile } = app;
   const mine = member.id === me.id;
   return (
     <div style={{ maxWidth: 620, margin: "0 auto" }}>
@@ -44,15 +44,6 @@ export function ProfileTab({ app, member }) {
       {!mine && app.isAdmin && <MemberSettings app={app} member={member} />}
       {mine && (
         <>
-          <Card title="Eure WG">
-            {data.members.map((m) => (
-              <button key={m.id} type="button" className="wl-plain wl-line" style={{ width: "100%" }} onClick={() => openProfile(m.id)}>
-                <Avatar m={m} size={32} />
-                <span className="wl-grow"><strong>{m.name}</strong><br /><span className="wl-muted">{m.number} · {ROLES[m.role]}{m.locked ? " · gesperrt" : !m.joined ? " · noch nicht angemeldet" : ""}</span></span>
-                <ChevronRight size={18} color="#a89b83" />
-              </button>
-            ))}
-          </Card>
           {app.isAdmin && <WgSettings app={app} />}
           <Account app={app} />
         </>

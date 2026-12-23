@@ -30,7 +30,7 @@ const shot = async (p, name) => {
   await p.screenshot({ path: `${out}/${String(++n).padStart(2, "0")}-${name}.png` });
 };
 const btn = (p, name, o = {}) => p.getByRole("button", { name, ...o });
-const nav = (p, name) => p.locator(".wl-nav").getByRole("button", { name }).click();
+const nav = async (p, name) => { await btn(p, "Menü").click(); await p.locator(".wl-menu").getByRole("button", { name }).click(); };
 const doc = async () => (await s.db.query("select data from wgl.docs order by group_id limit 1")).rows[0].data;
 const saved = async (p, fn, what) => { for (let i = 0; i < 40; i++) { if (fn(await doc())) return; await p.waitForTimeout(100); } assert.fail(`nicht gespeichert: ${what}`); };
 
@@ -44,7 +44,9 @@ try {
   await a.getByLabel("Neue PIN").fill("1234"); await a.getByLabel("PIN wiederholen").fill("1234");
   await btn(a, "Loslegen").click();
   await a.getByText("Unsere WG · WG 100").waitFor(); await shot(a, "brett");
-  assert.deepEqual(await a.locator(".wl-nav button").evaluateAll((x) => x.map((e) => e.getAttribute("aria-label"))), ["Schwarzes Brett", "Aufgaben", "Termine", "Zahlungen", "Bestand", "Verlauf"]);
+await btn(a, "Menü").click(); await shot(a, "menue");
+  assert.deepEqual(await a.locator(".wl-menu button span").allTextContents(), ["Schwarzes Brett", "Aufgaben", "Termine", "Zahlungen", "Bestand", "Verlauf"]);
+  await btn(a, "Schließen").click(); await btn(a, "Mitglieder").click(); await shot(a, "mitglieder"); await btn(a, /Kim/).click(); await a.getByText("Verwalten").waitFor(); await btn(a, "Zum Schwarzen Brett").click(); await a.getByRole("heading", { name: "Schwarzes Brett" }).waitFor();
 
   const k = await person({ width: 360, height: 740 });
   await k.goto(`${base}#einladung=${code}`);

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { CalendarDays, ClipboardList, Wallet, History, Megaphone, Package, Shield, Eye } from "lucide-react";
+import { CalendarDays, ClipboardList, Wallet, History, House, Menu, Package, Shield, Eye, Users, ChevronRight } from "lucide-react";
 import { MUELL_TERMINE, parseGermanDate, formatEUR, uid, toISODate, formatShortDate, getTaskView, PERMS, canDo, applyTaskEdit, assignTask, describeTaskChanges, requestValid, applyRequestToTasks } from "./logic.js";
 import { valueText } from "./points.js";
 import { applyRecurring } from "./recurring.js";
@@ -7,12 +7,12 @@ import { useSession } from "./session.js";
 import { Avatar, Btn, Modal } from "./ui.jsx";
 import { TaskForm, PostponeForm, RequestForm, EventForm, PaymentForm, InvestmentForm, PostForm, InventoryForm, RecurringForm } from "./forms.jsx";
 import { TaskDetail, TasksTab, EventsTab, PaymentsTab, BoardTab, InventoryTab, HistoryTab } from "./tabs.jsx";
-import { ProfileTab } from "./profile.jsx";
+import { ProfileTab, ROLES } from "./profile.jsx";
 import { LoginScreen } from "./login.jsx";
 import "./app.css";
 
 const TABS = [
-  ["brett", Megaphone, "Schwarzes Brett", "Brett"],
+  ["brett", House, "Schwarzes Brett"],
   ["aufgaben", ClipboardList, "Aufgaben"],
   ["termine", CalendarDays, "Termine"],
   ["zahlungen", Wallet, "Zahlungen"],
@@ -556,8 +556,10 @@ export default function WgLife() {
   const openValues = me && me.role !== "visitor" ? data.tasks.filter((t) => t.votes && !t.votes[meId]) : [];
   const badges = { aufgaben: incoming.length + openValues.length, brett: openPolls.length, zahlungen: openInv.length };
 
+  const waiting = Object.entries(badges).reduce((n, [k, v]) => n + (k === tab ? 0 : v), 0);
+
   const app = {
-    data, me, meId, byId, nameOf, modal, setModal, tab, scale, info, session, openProfile,
+    data, me, meId, byId, nameOf, modal, setModal, tab, setTab, badges, scale, info, session, openProfile,
     can: (key) => canDo(data, me, key), isAdmin: !!me?.isAdmin, readOnly: me?.role === "visitor",
     commit, saveTask, removeTask, toggleDone, newRound, voteValue, toggleCheckItem, resetChecklist, savePostpone, claimTask,
     sendRequest, respondRequest, withdrawRequest,
@@ -573,24 +575,25 @@ export default function WgLife() {
   return (
     <div className="wl-app wl-in">
       <header className="wl-header">
-        <div style={{ minWidth: 0 }}>
-          <h1 className="fb-display">WG-Life</h1>
-          <p>{saving ? "Speichert …" : `${info.group.name} · WG ${info.group.number}`}</p>
+        <div className="wl-header-in">
+          <div style={{ minWidth: 0 }}>
+            <h1 className="fb-display">WG-Life</h1>
+            <p>{saving ? "Speichert …" : `${info.group.name} · WG ${info.group.number}`}</p>
+          </div>
+          <div className="wl-head-btns">
+            <button type="button" className="wl-pill" onClick={() => setModal({ type: "members" })}><Users size={17} /> Mitglieder</button>
+            <button type="button" className="wl-me" onClick={() => openProfile(meId)} aria-label="Mein Profil" aria-current={tab === "profil" && !profileId ? "page" : undefined}><Avatar m={me} size={38} /></button>
+          </div>
         </div>
-        <button type="button" className="wl-me" onClick={() => openProfile(meId)} aria-label="Mein Profil" aria-current={tab === "profil" && !profileId ? "page" : undefined}>
-          <span>{me.name}</span><Avatar m={me} size={36} />
-        </button>
       </header>
 
-      <nav className="wl-nav" aria-label="Bereiche">
-        {TABS.map(([key, Icon, label, short]) => (
-          <button key={key} type="button" className={tab === key ? "on" : ""} aria-current={tab === key ? "page" : undefined} aria-label={label} onClick={() => setTab(key)}>
-            <span className="wl-nav-icon"><Icon size={20} />{badges[key] > 0 && <b>{badges[key]}</b>}</span>
-            <span className={short ? "wl-long" : ""}>{label}</span>
-            {short && <span className="wl-short">{short}</span>}
-          </button>
-        ))}
-      </nav>
+      <div className="wl-title">
+        {tab !== "brett" && <button type="button" className="wl-square" onClick={() => setTab("brett")} aria-label="Zum Schwarzen Brett"><House size={22} /></button>}
+        <h2 className="fb-display">{tab === "profil" ? (profileId ? nameOf(profileId) : "Mein Profil") : TABS.find((t) => t[0] === tab)[2]}</h2>
+        <button type="button" className="wl-square" onClick={() => setModal({ type: "menu" })} aria-label="Menü" aria-haspopup="dialog">
+          <Menu size={24} />{waiting > 0 && <b className="wl-badge">{waiting}</b>}
+        </button>
+      </div>
 
       <main className="wl-main">
         {info.via && (
@@ -628,6 +631,30 @@ function Modals({ app }) {
   const close = () => setModal(null);
   const active = data.members.filter((m) => m.role !== "visitor");
 
+  if (modal.type === "menu")
+    return (
+      <Modal title="Wohin?" onClose={close}>
+        <nav aria-label="Bereiche" className="wl-menu">
+          {TABS.map(([key, Icon, label]) => (
+            <button key={key} type="button" className={app.tab === key ? "on" : ""} aria-current={app.tab === key ? "page" : undefined} onClick={() => { app.setTab(key); close(); }}>
+              <Icon size={22} /><span>{label}</span>{app.badges[key] > 0 && <b className="wl-badge">{app.badges[key]}</b>}
+            </button>
+          ))}
+        </nav>
+      </Modal>
+    );
+  if (modal.type === "members")
+    return (
+      <Modal title="Mitglieder" onClose={close}>
+        {data.members.map((m) => (
+          <button key={m.id} type="button" className="wl-plain wl-line" style={{ width: "100%" }} onClick={() => app.openProfile(m.id)}>
+            <Avatar m={m} size={40} />
+            <span className="wl-grow"><strong style={{ fontSize: 16 }}>{m.name}</strong><br /><span className="wl-muted">{m.number} · {ROLES[m.role]}{m.locked ? " · gesperrt" : !m.joined ? " · noch nicht angemeldet" : ""}</span></span>
+            <ChevronRight size={18} color="#a89b83" />
+          </button>
+        ))}
+      </Modal>
+    );
   if (modal.type === "taskForm") {
     const task = modal.id ? data.tasks.find((t) => t.id === modal.id) : null;
     return (
