@@ -24,6 +24,14 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      # WG-Life (Branch wg-life) kommt zusätzlich in den Unterordner /wg-life/
+      - uses: actions/checkout@v4
+        with:
+          ref: wg-life
+          path: wg-life
+      - run: npm ci && npm run build
+        working-directory: wg-life
+      - run: cp -r wg-life/dist dist/wg-life
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
