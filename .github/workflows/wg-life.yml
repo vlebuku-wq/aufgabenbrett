@@ -1,0 +1,15 @@
+name: WG-Life veröffentlichen
+# Startet nach jedem Push auf wg-life die Veröffentlichung auf main.
+# Dort wird das Aufgabenbrett wie bisher gebaut und WG-Life in den Unterordner /wg-life/ gelegt.
+on:
+  push:
+    branches: [wg-life]
+permissions:
+  actions: write
+jobs:
+  start:
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh workflow run deploy.yml --ref main -R "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
