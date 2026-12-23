@@ -1,0 +1,2 @@
+{ "name": "WG-Life", "short_name": "WG-Life", "lang": "de", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#B8916A", "theme_color": "#3B4A3A",
+  "icons": [{ "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png" }] }

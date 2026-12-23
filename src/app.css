@@ -1,0 +1,63 @@
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600;700&family=Caveat:wght@600;700&display=swap");
+* { box-sizing: border-box; }
+body { margin: 0; background: #B8916A; -webkit-text-size-adjust: 100%; }
+button, input, select, textarea { font-family: inherit; }
+button { touch-action: manipulation; }
+.wl-app { min-height: 100vh; min-height: 100dvh; font-family: "Inter", "Segoe UI", sans-serif; color: #2B2620; background: radial-gradient(circle at 20% 20%, #C4986B 0%, #B8916A 45%, #A97F58 100%); padding: 0 14px calc(24px + env(safe-area-inset-bottom)); }
+.wl-in { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
+.fb-display { font-family: "Fraunces", serif; }
+.fb-hand { font-family: "Caveat", cursive; }
+.fb-card { background: #FAF6EE; border-radius: 6px; box-shadow: 0 10px 20px -8px rgba(43,38,32,.35), 0 2px 4px rgba(43,38,32,.15); position: relative; }
+.fb-pin { width: 14px; height: 14px; border-radius: 50%; position: absolute; top: -7px; left: 50%; transform: translateX(-50%); box-shadow: 0 3px 4px rgba(0,0,0,.35), inset 0 -2px 2px rgba(0,0,0,.2); }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid #D9A441; outline-offset: 2px; }
+.wl-header { position: sticky; top: 0; z-index: 20; margin: 0 -14px 16px; padding: calc(10px + env(safe-area-inset-top)) 14px 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #3B4A3A; color: #FAF6EE; }
+.wl-header h1 { margin: 0; font-size: 22px; line-height: 1.1; }
+.wl-header p { margin: 2px 0 0; font-size: 12px; color: #D9DFCF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wl-me { display: flex; align-items: center; gap: 10px; background: none; border: 0; color: #FAF6EE; font-weight: 600; font-size: 14px; padding: 4px; cursor: pointer; border-radius: 999px; max-width: 50%; }
+.wl-me > :last-child { border: 2px solid #FAF6EE; } .wl-me > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wl-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; background: #FAF6EE; border-top: 1px solid #ddd3c0; padding-bottom: env(safe-area-inset-bottom); box-shadow: 0 -6px 18px rgba(43,38,32,.18); }
+.wl-nav button { flex: 1 1 0; min-width: 0; min-height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; background: none; border: 0; padding: 6px 0; font-size: 10.5px; font-weight: 600; color: #6f6555; cursor: pointer; }
+.wl-nav button.on { color: #2B3A2A; }
+.wl-nav button.on .wl-nav-icon { background: #DDE8D6; }
+.wl-nav-icon { position: relative; display: flex; padding: 3px 12px; border-radius: 999px; }
+.wl-nav-icon b { position: absolute; top: -3px; right: 2px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: #B14B33; color: #fff; font-size: 10px; line-height: 16px; text-align: center; }
+.wl-long { display: none; }
+.wl-main { max-width: 980px; margin: 0 auto; }
+.wl-banner svg { flex-shrink: 0; }
+.wl-banner { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 8px; margin-bottom: 16px; font-size: 14px; line-height: 1.4; }
+.wl-section { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 4px 0; margin-bottom: 6px; background: none; border: 0; color: #FAF6EE; font-size: 19px; font-weight: 700; text-align: left; cursor: pointer; text-shadow: 0 1px 3px rgba(43,38,32,.35); }
+.wl-count { background: rgba(43,38,32,.35); border-radius: 999px; padding: 1px 9px; font: 600 13px "Inter", sans-serif; text-shadow: none; }
+.wl-overlay { position: fixed; inset: 0; z-index: 50; background: rgba(43,38,32,.55); display: flex; align-items: flex-end; justify-content: center; }
+.wl-sheet { width: 100%; max-height: 92vh; max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain; background: #FAF6EE; border-radius: 16px 16px 0 0; padding: 0 18px calc(24px + env(safe-area-inset-bottom)); }
+.wl-sheet-head { position: sticky; top: 0; z-index: 2; background: #FAF6EE; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 0 12px; margin-bottom: 4px; }
+.wl-values { display: grid; gap: 6px; }
+.wl-values button { min-height: 40px; border-radius: 8px; border: 1.5px solid #ddd3c0; background: #fff; color: #2B2620; font-size: 15px; font-weight: 700; cursor: pointer; padding: 0; }
+.wl-values button.on { background: #3B4A3A; border-color: #3B4A3A; color: #FAF6EE; }
+.wl-check { position: relative; }
+.wl-check::after { content: ""; position: absolute; inset: -9px; }
+.wl-seg { display: flex; background: rgba(43,38,32,.22); border-radius: 10px; padding: 3px; margin-bottom: 16px; }
+.wl-seg button { flex: 1; min-height: 40px; border: 0; border-radius: 8px; background: none; color: #FAF6EE; font-weight: 700; font-size: 14px; cursor: pointer; }
+.wl-seg button.on { background: #FAF6EE; color: #2B2620; }
+.wl-seg.light { background: #EDE4D2; margin: 0 0 12px; } .wl-seg.light button { color: #5c5346; min-height: 36px; font-size: 13px; }
+.wl-seg.light button.on { background: #fff; color: #2B2620; }
+.wl-plain { background: none; border: 0; padding: 0; color: inherit; text-align: left; cursor: pointer; font-size: inherit; }
+.wl-line, .wl-plain.wl-line { width: auto; display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px dashed #ddd3c0; font-size: 14px; }
+.wl-line:first-child, .wl-plain.wl-line:first-child { border-top: 0; }
+.wl-grow { flex: 1; min-width: 0; }
+.wl-muted { font-size: 12.5px; color: #75695a; line-height: 1.45; }
+.wl-card-title { margin: 0 0 10px; font-size: 18px; }
+.wl-bar { height: 8px; border-radius: 4px; background: #EDE4D2; overflow: hidden; margin-top: 4px; } .wl-bar i { display: block; height: 100%; background: #4A6B4F; border-radius: 4px; }
+/* iPhones vergrößern die Seite bei Eingabefeldern unter 16px */
+@media (max-width: 759px) { input, select, textarea { font-size: 16px !important; } }
+@media (min-width: 760px) {
+  .wl-app { padding: 0 28px 48px; }
+  .wl-header { margin: 0 -28px 18px; padding: 14px 28px; }
+  .wl-header h1 { font-size: 30px; }
+  .wl-nav { position: static; max-width: 980px; margin: 0 auto 24px; border: 0; border-radius: 12px; }
+  .wl-nav button { flex: 1 1 auto; font-size: 13px; min-height: 60px; }
+  .wl-long { display: inline; } .wl-short { display: none; }
+  .wl-overlay { align-items: center; padding: 20px; }
+  .wl-sheet { border-radius: 12px; }
+  .wl-tilt { transform: rotate(var(--rot)); }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

@@ -1,4 +1,4 @@
--- Kopiert die Daten des Aufgabenbretts nach WG-Life (WG 101). public.kv wird nur gelesen.
+-- Kopiert die Daten des Aufgabenbretts nach WG-Life (WG 100). public.kv wird nur gelesen.
 -- Kann vor dem endgültigen Umstieg noch einmal laufen: Aufgaben, Termine usw. werden
 -- dann durch den aktuellen Stand ersetzt, Konten, Nummern und PINs bleiben bestehen.
 do $$
@@ -6,9 +6,9 @@ declare src jsonb; g wgl.groups; m jsonb; pid uuid; i int := 0; comp jsonb;
 begin
   select value::jsonb into src from public.kv where key = 'aufgabenbrett-data-v1';
   if src is null then raise exception 'Keine Daten im Aufgabenbrett gefunden'; end if;
-  select * into g from wgl.groups where number = 101;
+  select * into g from wgl.groups where number = 100;
   if g.id is null then
-    insert into wgl.groups (number, name, invite_code) values (101, 'Unsere WG', encode(extensions.gen_random_bytes(12), 'hex')) returning * into g;
+    insert into wgl.groups (number, name, invite_code) values (100, 'Unsere WG', encode(extensions.gen_random_bytes(12), 'hex')) returning * into g;
   end if;
   for m in select * from jsonb_array_elements(src -> 'members') loop
     i := i + 1;

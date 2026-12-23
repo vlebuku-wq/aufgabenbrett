@@ -26,7 +26,7 @@ create unique index persons_email_unique on core.persons (lower(email)) where em
 
 create table wgl.groups (
   id uuid primary key default gen_random_uuid(),
-  number int not null unique check (number between 100 and 999),
+  number int not null unique check (number >= 100),
   name text not null check (length(name) between 1 and 60),
   invite_code text not null unique,
   scale text not null default 'ten' check (scale in ('ten', 'grade')),
@@ -37,7 +37,7 @@ create table wgl.members (
   id text primary key,
   group_id uuid not null references wgl.groups(id),
   person_id uuid not null references core.persons(id),
-  person_no int not null check (person_no between 1 and 999),
+  person_no int not null check (person_no between 1 and 9999),
   no_chosen boolean not null default false,
   role text not null default 'user' check (role in ('admin', 'user', 'visitor')),
   color text not null default '#5B7C8D',
@@ -136,17 +136,17 @@ create function core.email_ok(t text) returns boolean language sql immutable
 set search_path = '' as $$ select t is null or (length(t) <= 200 and t ~ '^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]{2,}$') $$;
 
 create function wgl.fmt_no(g int, p int) returns text language sql immutable
-set search_path = '' as $$ select g::text || '-' || lpad(p::text, 3, '0') $$;
+set search_path = '' as $$ select g::text || '-' || p::text $$;
 
 create function wgl.free_person_no(gid uuid) returns int language sql stable
 set search_path = '' as $$
-  select n from generate_series(1, 999) n
+  select n from generate_series(1, 9999) n
   where not exists (select 1 from wgl.members m where m.group_id = gid and m.person_no = n)
   order by n limit 1 $$;
 
 create function wgl.free_group_no() returns int language sql stable
 set search_path = '' as $$
-  select n from generate_series(101, 999) n
+  select n from (select 100 n union select number + 1 from wgl.groups) x
   where not exists (select 1 from wgl.groups g where g.number = n)
   order by n limit 1 $$;
 
@@ -220,7 +220,7 @@ begin
 
   if length(nm) not between 1 and 40 then return core.err('Bitte gib einen Namen mit höchstens 40 Zeichen ein.'); end if;
   no := coalesce(person_no, wgl.free_person_no(g.id));
-  if no is null or no not between 1 and 999 then return core.err('Die Nummer muss zwischen 001 und 999 liegen.'); end if;
+  if no is null or no not between 1 and 9999 then return core.err('Die Nummer muss zwischen 1 und 9999 liegen.'); end if;
   if exists (select 1 from wgl.members x where x.group_id = g.id and x.person_no = no) then
     return core.err('Diese Kundennummer ist schon vergeben.'); end if;
   first := not exists (select 1 from wgl.members x where x.group_id = g.id);
@@ -236,9 +236,9 @@ create function public.wgl_login(number text, pin text) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare m wgl.members; p core.persons; e text; n text := regexp_replace(coalesce(number, ''), '\s', '', 'g');
 begin
-  if n !~ '^\d{3}-?\d{1,3}$' then return core.err('Die Kundennummer sieht so aus: 101-001.'); end if;
+  if n !~ '^\d{3,9}-\d{1,4}$' then return core.err('Die Kundennummer sieht so aus: 100-1.'); end if;
   select x.* into m from wgl.members x join wgl.groups g on g.id = x.group_id
-  where g.number = left(n, 3)::int and x.person_no = replace(substr(n, 4), '-', '')::int and x.removed_at is null;
+  where g.number = split_part(n, '-', 1)::int and x.person_no = split_part(n, '-', 2)::int and x.removed_at is null;
   if m.id is null then return core.err('Kundennummer oder PIN stimmt nicht.'); end if;
   e := core.check_pin(m.person_id, pin);
   if e is not null then return core.err(e); end if;
@@ -354,7 +354,7 @@ declare s core.sessions := core.session(token);
 begin
   if s.member_id is null then return core.err('Bitte melde dich neu an.'); end if;
   if s.via_admin is not null then return core.err('Ändere die Kundennummer bitte im Watcher.'); end if;
-  if no is null or no not between 1 and 999 then return core.err('Die Nummer muss zwischen 001 und 999 liegen.'); end if;
+  if no is null or no not between 1 and 9999 then return core.err('Die Nummer muss zwischen 1 und 9999 liegen.'); end if;
   update wgl.members set person_no = no, no_chosen = true where id = s.member_id and not no_chosen;
   if not found then return core.err('Du hast deine Nummer schon gewählt. Ändern kann sie nur noch der Watcher.'); end if;
   return '{"ok":true}';
@@ -477,7 +477,7 @@ begin
   if what = 'search' then
     return jsonb_build_object('admin', a.name, 'customers', (select coalesce(jsonb_agg(watcher.customer_json(z.id) - 'photo' order by z.gn, z.pn), '[]') from (
       select m.id, g.number gn, m.person_no pn from wgl.members m join wgl.groups g on g.id = m.group_id join core.persons p on p.id = m.person_id
-      where m.removed_at is null and (s = '' or wgl.fmt_no(g.number, m.person_no) like pat or g.number::text || lpad(m.person_no::text, 3, '0') like pat
+      where m.removed_at is null and (s = '' or wgl.fmt_no(g.number, m.person_no) like pat or g.number::text || m.person_no::text like pat
         or lower(p.name) like pat or lower(coalesce(p.email, '')) like pat)
       order by g.number, m.person_no limit 100) z));
   elsif what = 'customer' then
@@ -507,7 +507,7 @@ begin
     nm := btrim(coalesce(vals ->> 'name', ''));
     if length(nm) not between 1 and 60 then return core.err('Bitte gib der WG einen Namen.'); end if;
     n := wgl.free_group_no();
-    if n is null then return core.err('Es sind keine dreistelligen WG-Nummern mehr frei.'); end if;
+    if n is null then return core.err('Es sind keine WG-Nummern mehr frei.'); end if;
     insert into wgl.groups (number, name, invite_code) values (n, nm, encode(extensions.gen_random_bytes(12), 'hex')) returning * into g;
     insert into wgl.docs (group_id) values (g.id);
     insert into watcher.log (admin_name, action, group_id, subject, new_value) values (a.name, 'WG angelegt', g.id, 'WG ' || n, nm);
@@ -521,7 +521,7 @@ begin
     if action = 'group_data' then
       nm := btrim(coalesce(vals ->> 'name', g.name));
       if length(nm) not between 1 and 60 then return core.err('Bitte gib der WG einen Namen.'); end if;
-      if coalesce(vals ->> 'number', g.number::text) !~ '^[1-9]\d\d$' then return core.err('Die WG-Nummer muss dreistellig sein (100 bis 999).'); end if;
+      if coalesce(vals ->> 'number', g.number::text) !~ '^[1-9]\d{2,8}$' then return core.err('Die WG-Nummer muss 100 oder höher sein.'); end if;
       n := coalesce((vals ->> 'number')::int, g.number);
       update wgl.groups set name = nm, number = n where id = g.id;
       if nm <> g.name then insert into watcher.log (admin_name, action, group_id, subject, old_value, new_value) values (a.name, 'WG-Name geändert', g.id, subj, g.name, nm); end if;
@@ -549,9 +549,9 @@ begin
     em := case when vals ? 'email' then core.clean_email(vals ->> 'email') else p.email end;
     if length(nm) not between 1 and 40 then return core.err('Bitte gib einen Namen mit höchstens 40 Zeichen ein.'); end if;
     if not core.email_ok(em) then return core.err('Diese E-Mail-Adresse sieht nicht richtig aus.'); end if;
-    if coalesce(vals ->> 'personNo', m.person_no::text) !~ '^\d{1,3}$' then return core.err('Die Nummer muss zwischen 001 und 999 liegen.'); end if;
+    if coalesce(vals ->> 'personNo', m.person_no::text) !~ '^\d{1,4}$' then return core.err('Die Nummer muss zwischen 1 und 9999 liegen.'); end if;
     n := coalesce((vals ->> 'personNo')::int, m.person_no);
-    if n not between 1 and 999 then return core.err('Die Nummer muss zwischen 001 und 999 liegen.'); end if;
+    if n not between 1 and 9999 then return core.err('Die Nummer muss zwischen 1 und 9999 liegen.'); end if;
     if exists (select 1 from wgl.members x where x.group_id = m.group_id and x.person_no = n and x.id <> m.id) then return core.err('Diese Kundennummer ist schon vergeben.'); end if;
     if exists (select 1 from core.persons x where lower(x.email) = em and x.id <> p.id) then return core.err('Diese E-Mail-Adresse wird schon verwendet.'); end if;
     update core.persons set name = nm, email = em, email_verified_at = case when p.email is not distinct from em then p.email_verified_at end where id = p.id;
